@@ -15,9 +15,10 @@ namespace Apps.Document360.Events;
 [PollingEventList("Articles")]
 public class ArticlePollingList(InvocationContext invocationContext) : Invocable(invocationContext)
 {
-    [PollingEvent("On articles created",
-        Description = "Triggered on an interval and outputs the articles created since the previous check.")]
-    public async Task<PollingEventResponse<PollingMemory, ArticlesEventResponse>> OnArticlesCreated(
+    [PollingEvent("On article created",
+        Description =
+            "Triggered on an interval for articles created since the previous check. Each article starts its own flight."), MultipleEvents]
+    public async Task<PollingEventResponse<PollingMemory, List<ArticleListItemResponse>>> OnArticlesCreated(
         PollingEventRequest<PollingMemory> request,
         [PollingEventParameter] ArticlesCreatedFilter filter)
     {
@@ -36,12 +37,12 @@ public class ArticlePollingList(InvocationContext invocationContext) : Invocable
         return Respond(memory, created, filter.WorkspaceId);
     }
 
-    [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdatedMultiple)]
-    [PollingEvent("On articles published",
+    [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdated)]
+    [PollingEvent("On article published",
         Description =
-            "Triggered on an interval and outputs the articles that went live, or that had a newer version put " +
-            "live, since the previous check.")]
-    public async Task<PollingEventResponse<PublishedVersionsMemory, ArticlesEventResponse>> OnArticlesPublished(
+            "Triggered on an interval for articles that went live, or that had a newer version put live, since the " +
+            "previous check. Each article starts its own flight."), MultipleEvents]
+    public async Task<PollingEventResponse<PublishedVersionsMemory, List<ArticleListItemResponse>>> OnArticlesPublished(
         PollingEventRequest<PublishedVersionsMemory> request,
         [PollingEventParameter] ArticlesPublishedFilter filter)
     {
@@ -115,21 +116,20 @@ public class ArticlePollingList(InvocationContext invocationContext) : Invocable
     }
 
 
-    private static PollingEventResponse<TMemory, ArticlesEventResponse> Respond<TMemory>(TMemory memory,
+    private static PollingEventResponse<TMemory, List<ArticleListItemResponse>> Respond<TMemory>(TMemory memory,
         List<ArticleListItemDto>? articles, string workspaceId) where TMemory : PollingMemory
     {
         if (articles is not { Count: > 0 })
-            return new PollingEventResponse<TMemory, ArticlesEventResponse> { FlyBird = false, Memory = memory };
+            return new PollingEventResponse<TMemory, List<ArticleListItemResponse>> { FlyBird = false, Memory = memory };
 
-        return new PollingEventResponse<TMemory, ArticlesEventResponse>
+        return new PollingEventResponse<TMemory, List<ArticleListItemResponse>>
         {
             FlyBird = true,
             Memory = memory,
-            Result = new ArticlesEventResponse
-            {
-                Items = articles.Select(article => new ArticleListItemResponse(article, workspaceId)).ToList(),
-                TotalCount = articles.Count
-            }
+            Result = articles
+                .DistinctBy(article => (article.Id, article.LanguageCode))
+                .Select(article => new ArticleListItemResponse(article, workspaceId))
+                .ToList()
         };
     }
 }

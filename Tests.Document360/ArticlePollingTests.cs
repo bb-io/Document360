@@ -45,16 +45,15 @@ public class ArticlePollingTests : TestBase
             Memory = new PollingMemory { LastPollingTime = DateTime.UtcNow.AddYears(-1) }
         }, CreatedFilter);
 
-        Console.WriteLine($"Fly bird: {result.FlyBird}, articles: {result.Result?.TotalCount ?? 0}");
+        Console.WriteLine($"Fly bird: {result.FlyBird}, articles: {result.Result?.Count ?? 0}");
 
         Assert.IsNotNull(result.Memory?.LastPollingTime);
         Assert.AreEqual(result.FlyBird, result.Result is not null);
 
         if (result.Result is not null)
         {
-            Assert.IsTrue(result.Result.TotalCount > 0);
-            Assert.AreEqual(result.Result.Items.Count, result.Result.TotalCount);
-            Assert.IsTrue(result.Result.Items.All(x => x.WorkspaceId == TestData.WorkspaceId));
+            Assert.IsTrue(result.Result.Count > 0);
+            Assert.IsTrue(result.Result.All(x => x.WorkspaceId == TestData.WorkspaceId));
         }
     }
 
@@ -116,7 +115,7 @@ public class ArticlePollingTests : TestBase
             }
         }, PublishedFilter);
 
-        Console.WriteLine($"Fly bird: {result.FlyBird}, articles: {result.Result?.TotalCount ?? 0}");
+        Console.WriteLine($"Fly bird: {result.FlyBird}, articles: {result.Result?.Count ?? 0}");
 
         Assert.IsTrue(result.FlyBird, "Every live article counts as newly published against an empty memory.");
         Assert.IsNotNull(result.Result);
@@ -133,10 +132,8 @@ public class ArticlePollingTests : TestBase
             .SingleOrDefault();
 
         Assert.IsNotNull(definition, "The event has to declare the blueprint it fulfils.");
-        Assert.AreEqual(BlueprintEvent.ContentCreatedOrUpdatedMultiple, definition.BlueprintItem);
+        Assert.AreEqual(BlueprintEvent.ContentCreatedOrUpdated, definition.BlueprintItem);
 
-        Assert.IsInstanceOfType<IMultiDownloadableContentOutput<ArticleListItemResponse>>(
-            new ArticlesEventResponse(), "The output has to be a blueprint content collection.");
         Assert.IsInstanceOfType<IDownloadContentInput>(new ArticleListItemResponse(),
             "Every item has to be usable as the input of a download action.");
 
@@ -150,7 +147,7 @@ public class ArticlePollingTests : TestBase
         }, PublishedFilter);
 
         Assert.IsNotNull(result.Result);
-        Assert.IsTrue(result.Result.Items.All(x => !string.IsNullOrWhiteSpace(x.ContentId)),
+        Assert.IsTrue(result.Result.All(x => !string.IsNullOrWhiteSpace(x.ContentId)),
             "A blueprint item without a content id cannot be downloaded.");
     }
 }
