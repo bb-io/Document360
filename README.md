@@ -49,7 +49,7 @@ You'll need:
 
 ## Events
 
-- **On articles created** — Triggers when new articles are added to your knowledge base. You can filter by language, publication status, or visibility.
-- **On articles published** — Triggers when articles are published or updated. You can filter by language or visibility.
+- **On article created** — Triggers when a new article is added to your knowledge base. Each article starts its own flight. You can filter by language, publication status, or visibility.
+- **On article published** — Triggers when an article is published or a newer version of it goes live. Each article starts its own flight. You can filter by language or visibility.
 
 <!-- end docs -->
